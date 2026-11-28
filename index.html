@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MindMetrics · Student Mental Health Analytics</title>
+  <meta name="description" content="ML-powered mental health score prediction from student social media usage and lifestyle data." />
+  <script>
+    // Apply saved theme before paint (no flash)
+    (function () {
+      try {
+        var t = localStorage.getItem("mm-theme");
+        if (!t) t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", t);
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ================= NAV ================= -->
+  <header class="nav">
+    <div class="container nav-inner">
+      <a href="#top" class="brand" aria-label="MindMetrics home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
+        </span>
+        <span class="brand-name">MindMetrics<span class="brand-sub">Student Wellbeing Analytics</span></span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#predictor">Predictor</a>
+        <a href="#history">History</a>
+        <a href="#how">How it works</a>
+      </nav>
+
+      <div class="nav-actions">
+        <div class="api-pill" id="apiStatus" title="Backend connection status">
+          <span class="dot"></span><span id="apiStatusText">Checking…</span>
+        </div>
+        <button class="icon-btn" id="themeToggle" type="button" aria-label="Toggle dark mode" title="Toggle theme">
+          <svg class="i-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+          <svg class="i-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+
+    <!-- ================= HERO ================= -->
+    <section class="hero">
+      <div class="container hero-inner">
+        <div class="hero-copy">
+          <span class="eyebrow"><i></i> Machine-learning regression model</span>
+          <h1>Predict student mental health from <span class="hl">digital habits</span>.</h1>
+          <p>Enter a student's profile, social media behaviour and lifestyle metrics. The model returns an estimated mental health score with a factor-level breakdown in seconds.</p>
+          <div class="hero-cta">
+            <a class="btn primary" href="#predictor">Start assessment
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+            <a class="btn ghost" href="#how">How it works</a>
+          </div>
+        </div>
+
+        <div class="hero-stats" aria-label="Model overview">
+          <div class="stat"><b>12</b><span>Input features</span></div>
+          <div class="stat"><b>0–10</b><span>Score range</span></div>
+          <div class="stat"><b>&lt; 1s</b><span>Inference time</span></div>
+          <div class="stat"><b>REST</b><span>FastAPI backend</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= PREDICTOR ================= -->
+    <section class="container workspace" id="predictor">
+      <div class="grid">
+
+        <!-- ----- FORM ----- -->
+        <form id="predictForm" class="panel form-panel" novalidate autocomplete="off">
+          <div class="panel-head">
+            <div>
+              <h2>Student assessment</h2>
+              <p>Complete the three sections to generate a prediction.</p>
+            </div>
+            <span class="step-count" id="stepCount">Step 1 of 3</span>
+          </div>
+
+          <ol class="stepper" id="stepper">
+            <li data-step="1" class="active"><button type="button"><span class="num">1</span><span class="lbl">Profile<small>Demographics</small></span></button></li>
+            <li data-step="2"><button type="button"><span class="num">2</span><span class="lbl">Social media<small>Usage behaviour</small></span></button></li>
+            <li data-step="3"><button type="button"><span class="num">3</span><span class="lbl">Lifestyle<small>Daily routine</small></span></button></li>
+          </ol>
+          <div class="progress"><i id="progressBar"></i></div>
+
+          <!-- STEP 1 -->
+          <div class="pane active" data-pane="1">
+            <div class="fields">
+              <div class="field">
+                <label for="age">Age</label>
+                <div class="input-unit">
+                  <input type="number" id="age" name="age" min="10" max="100" step="1" placeholder="e.g. 21" inputmode="numeric" />
+                  <span>yrs</span>
+                </div>
+                <small class="help">Between 10 and 100</small>
+                <small class="error" data-for="age"></small>
+              </div>
+
+              <div class="field">
+                <label id="lblGender">Gender</label>
+                <div class="seg" role="radiogroup" aria-labelledby="lblGender">
+                  <label><input type="radio" name="gender" value="Male" /><span>Male</span></label>
+                  <label><input type="radio" name="gender" value="Female" /><span>Female</span></label>
+                </div>
+                <small class="error" data-for="gender"></small>
+              </div>
+
+              <div class="field">
+                <label for="country">Country</label>
+                <input type="text" id="country" name="country" list="countryList" placeholder="Search or type a country" />
+                <datalist id="countryList"></datalist>
+                <small class="help">Unlisted countries are grouped as “Other” by the model</small>
+                <small class="error" data-for="country"></small>
+              </div>
+
+              <div class="field">
+                <label for="academic_level">Academic level</label>
+                <select id="academic_level" name="academic_level">
+                  <option value="" disabled selected>Select level</option>
+                  <option>High School</option>
+                  <option>Undergraduate</option>
+                  <option>Graduate</option>
+                </select>
+                <small class="error" data-for="academic_level"></small>
+              </div>
+            </div>
+          </div>
+
+          <!-- STEP 2 -->
+          <div class="pane" data-pane="2" hidden>
+            <div class="fields">
+              <div class="field">
+                <label for="most_used_platform">Most used platform</label>
+                <select id="most_used_platform" name="most_used_platform">
+                  <option value="" disabled selected>Select platform</option>
+                  <option>Instagram</option><option>Facebook</option><option>TikTok</option><option>YouTube</option>
+                  <option>WhatsApp</option><option>Snapchat</option><option>Twitter</option><option>LinkedIn</option>
+                  <option>WeChat</option><option>LINE</option><option>KakaoTalk</option><option>VKontakte</option>
+                </select>
+                <small class="error" data-for="most_used_platform"></small>
+              </div>
+
+              <div class="field">
+                <label for="purpose_of_use">Primary purpose of use</label>
+                <select id="purpose_of_use" name="purpose_of_use">
+                  <option value="" disabled selected>Select purpose</option>
+                  <option>Entertainment</option><option>Education</option><option>Networking</option><option>News</option>
+                </select>
+                <small class="error" data-for="purpose_of_use"></small>
+              </div>
+
+              <div class="field wide">
+                <label for="avg_daily_usage_hours_range">Average daily usage</label>
+                <div class="slider-row">
+                  <input type="range" id="avg_daily_usage_hours_range" data-slider="avg_daily_usage_hours" min="0" max="24" step="0.5" value="0" />
+                  <div class="input-unit sm"><input type="number" name="avg_daily_usage_hours" min="0" max="24" step="0.1" placeholder="0" inputmode="decimal" /><span>hrs</span></div>
+                </div>
+                <small class="error" data-for="avg_daily_usage_hours"></small>
+              </div>
+
+              <div class="field wide">
+                <label for="daily_unlocks">Daily phone unlocks</label>
+                <div class="input-unit">
+                  <input type="number" id="daily_unlocks" name="daily_unlocks" min="0" step="1" placeholder="e.g. 80" inputmode="numeric" />
+                  <span>times</span>
+                </div>
+                <small class="help">How many times the phone is unlocked in a day</small>
+                <small class="error" data-for="daily_unlocks"></small>
+              </div>
+            </div>
+          </div>
+
+          <!-- STEP 3 -->
+          <div class="pane" data-pane="3" hidden>
+            <div class="fields">
+              <div class="field wide">
+                <label for="study_hours_range">Study hours per day</label>
+                <div class="slider-row">
+                  <input type="range" id="study_hours_range" data-slider="study_hours" min="0" max="24" step="0.5" value="0" />
+                  <div class="input-unit sm"><input type="number" name="study_hours" min="0" max="24" step="0.1" placeholder="0" inputmode="decimal" /><span>hrs</span></div>
+                </div>
+                <small class="error" data-for="study_hours"></small>
+              </div>
+
+              <div class="field wide">
+                <label for="physical_activity_hours_range">Physical activity per day</label>
+                <div class="slider-row">
+                  <input type="range" id="physical_activity_hours_range" data-slider="physical_activity_hours" min="0" max="24" step="0.5" value="0" />
+                  <div class="input-unit sm"><input type="number" name="physical_activity_hours" min="0" max="24" step="0.1" placeholder="0" inputmode="decimal" /><span>hrs</span></div>
+                </div>
+                <small class="error" data-for="physical_activity_hours"></small>
+              </div>
+
+              <div class="field wide">
+                <label for="sleep_hours_per_night_range">Sleep per night</label>
+                <div class="slider-row">
+                  <input type="range" id="sleep_hours_per_night_range" data-slider="sleep_hours_per_night" min="0" max="24" step="0.5" value="0" />
+                  <div class="input-unit sm"><input type="number" name="sleep_hours_per_night" min="0" max="24" step="0.1" placeholder="0" inputmode="decimal" /><span>hrs</span></div>
+                </div>
+                <small class="error" data-for="sleep_hours_per_night"></small>
+              </div>
+
+              <div class="field wide">
+                <label id="lblStress">Stress level</label>
+                <div class="seg stress" role="radiogroup" aria-labelledby="lblStress">
+                  <label class="s-low"><input type="radio" name="stress_level" value="Low" /><span>Low</span></label>
+                  <label class="s-med"><input type="radio" name="stress_level" value="Medium" /><span>Medium</span></label>
+                  <label class="s-high"><input type="radio" name="stress_level" value="High" /><span>High</span></label>
+                  <label class="s-vhigh"><input type="radio" name="stress_level" value="Very High" /><span>Very High</span></label>
+                </div>
+                <small class="error" data-for="stress_level"></small>
+              </div>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button type="button" class="btn ghost" id="backBtn" disabled>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+              Back
+            </button>
+            <button type="button" class="link-btn" id="resetBtn">Reset form</button>
+            <button type="submit" class="btn primary" id="nextBtn">
+              <span class="btn-label">Continue</span>
+              <svg class="arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              <span class="spinner" aria-hidden="true"></span>
+            </button>
+          </div>
+        </form>
+
+        <!-- ----- RESULT ----- -->
+        <aside class="panel result-panel" id="resultPanel" aria-live="polite">
+          <div class="panel-head">
+            <div>
+              <h2>Prediction</h2>
+              <p id="panelSub">Live profile snapshot</p>
+            </div>
+            <span class="status-chip" id="statusChip">Awaiting input</span>
+          </div>
+
+          <!-- IDLE: live snapshot -->
+          <div class="state active" id="stateIdle">
+            <div class="completeness">
+              <div class="ring" id="ring" style="--p:0">
+                <span id="ringText">0/12</span>
+              </div>
+              <div>
+                <b>Profile completeness</b>
+                <p id="ringHint">Fill in the form to enable the prediction.</p>
+              </div>
+            </div>
+            <dl class="snapshot" id="snapshot"></dl>
+          </div>
+
+          <!-- LOADING -->
+          <div class="state" id="stateLoading">
+            <div class="loader">
+              <div class="pulse"><span></span><span></span><span></span></div>
+              <h3>Running model inference</h3>
+              <p id="loaderMsg">Validating input…</p>
+            </div>
+            <div class="skeleton">
+              <i style="width:100%"></i><i style="width:86%"></i><i style="width:92%"></i><i style="width:64%"></i>
+            </div>
+          </div>
+
+          <!-- RESULT -->
+          <div class="state" id="stateResult">
+            <div class="gauge-wrap">
+              <svg class="gauge" viewBox="0 -6 200 122" role="img" aria-label="Mental health score gauge">
+                <g fill="none" stroke-width="14">
+                  <path class="seg s1" pathLength="100" d="M20 100A80 80 0 0 1 180 100" stroke-dasharray="49 100" stroke-dashoffset="0"/>
+                  <path class="seg s2" pathLength="100" d="M20 100A80 80 0 0 1 180 100" stroke-dasharray="14 100" stroke-dashoffset="-50"/>
+                  <path class="seg s3" pathLength="100" d="M20 100A80 80 0 0 1 180 100" stroke-dasharray="14 100" stroke-dashoffset="-65"/>
+                  <path class="seg s4" pathLength="100" d="M20 100A80 80 0 0 1 180 100" stroke-dasharray="19 100" stroke-dashoffset="-80"/>
+                </g>
+                <text x="20" y="118" class="tick" text-anchor="middle">0</text>
+                <text x="100" y="6" class="tick" text-anchor="middle">5</text>
+                <text x="180" y="118" class="tick" text-anchor="middle">10</text>
+                <g id="needle" class="needle">
+                  <line x1="100" y1="100" x2="100" y2="40" />
+                  <circle cx="100" cy="100" r="7" />
+                </g>
+              </svg>
+              <div class="readout">
+                <div class="score"><span id="scoreValue">0.00</span><small>/ 10</small></div>
+                <span class="badge" id="resultBadge">Good</span>
+              </div>
+            </div>
+
+            <h3 class="verdict" id="resultTitle">Healthy balance</h3>
+            <p class="verdict-text" id="resultText"></p>
+
+            <div class="legend">
+              <span><i class="c1"></i>&lt; 5 At risk</span>
+              <span><i class="c2"></i>5–6.5 Moderate</span>
+              <span><i class="c3"></i>6.5–8 Good</span>
+              <span><i class="c4"></i>8+ Excellent</span>
+            </div>
+
+            <h4 class="sub-h">Contributing factors</h4>
+            <ul class="factors" id="factors"></ul>
+
+            <div class="result-actions">
+              <button type="button" class="btn ghost sm" id="copyBtn">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+                Copy summary
+              </button>
+              <button type="button" class="btn ghost sm" id="printBtn">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                Print / PDF
+              </button>
+              <button type="button" class="btn primary sm" id="newBtn">New assessment</button>
+            </div>
+          </div>
+
+          <!-- ERROR -->
+          <div class="state" id="stateError">
+            <div class="err-box">
+              <div class="err-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v5M12 16.5v.01"/></svg>
+              </div>
+              <h3 id="errorTitle">Something went wrong</h3>
+              <p id="errorText"></p>
+              <div class="err-actions">
+                <button type="button" class="btn primary sm" id="retryBtn">Try again</button>
+                <button type="button" class="btn ghost sm" id="editBtn">Edit inputs</button>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ================= HISTORY ================= -->
+    <section class="container section" id="history">
+      <div class="section-head">
+        <div>
+          <h2>Recent predictions</h2>
+          <p>Saved locally in this browser. Last 8 assessments.</p>
+        </div>
+        <button type="button" class="btn ghost sm" id="clearHistory">Clear history</button>
+      </div>
+      <div class="panel table-wrap">
+        <table class="table">
+          <thead>
+            <tr><th>Time</th><th>Profile</th><th>Platform</th><th>Usage</th><th>Sleep</th><th>Stress</th><th class="r">Score</th></tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+        <div class="empty" id="historyEmpty">
+          <b>No predictions yet</b>
+          <p>Run your first assessment and it will appear here.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= HOW IT WORKS ================= -->
+    <section class="container section" id="how">
+      <div class="section-head">
+        <div>
+          <h2>How it works</h2>
+          <p>A simple, transparent pipeline from form input to predicted score.</p>
+        </div>
+      </div>
+      <div class="how-grid">
+        <article class="how-card">
+          <span class="how-num">01</span>
+          <h3>Collect &amp; validate</h3>
+          <p>Twelve student attributes are validated in the browser using the same rules as the API schema.</p>
+        </article>
+        <article class="how-card">
+          <span class="how-num">02</span>
+          <h3>Model inference</h3>
+          <p>Data is sent to <code>POST /predict</code>. The FastAPI service encodes features and runs the trained regression model.</p>
+        </article>
+        <article class="how-card">
+          <span class="how-num">03</span>
+          <h3>Score &amp; insight</h3>
+          <p>The predicted score is mapped to a risk band, with factor-level guidance such as sleep, usage and stress.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p><b>Disclaimer:</b> This tool provides an ML-based estimate for educational and research purposes and is not a medical diagnosis. If you or someone you know is struggling, please contact a qualified mental health professional.</p>
+      <p class="copy">© <span id="year"></span> MindMetrics · Built with FastAPI &amp; scikit-learn</p>
+    </div>
+  </footer>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+  <script src="script.js"></script>
+</body>
+</html>
